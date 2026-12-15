@@ -1,48 +1,54 @@
 #!/usr/bin/env python3
-"""Deploying on a Friday — one-line entry for make.fun.
+"""One-line entry: the Friday deploy that invited trouble home.
 
-The whole entry is a single sentence about the oldest unwritten rule
-in software: never ship on a Friday. This program writes that line,
-byte for byte, to the entry file the harness reads.
+Everyone warns against shipping at the end of the week, because a
+fault found on Saturday has nobody around to greet it except the
+person who let it out. This entry leans into that dread and gives
+the bug a weekend plan of its own: a family visit. The twist is
+whose doorstep it turns up on.
 
-Where the line goes, in order of preference:
-  1. $OUTPUT_PATH when the caller names a file directly
-  2. $MAKEFUN_OUTPUT_DIR/entry.txt when the harness sets a directory
-  3. /output/entry.txt as the plain default
+The program writes exactly that sentence, as UTF-8 bytes with no
+trailing newline, to the first destination that applies:
 
-Standard library only, no arguments, no network.
+  * $OUTPUT_PATH, when a caller names the file outright
+  * $MAKEFUN_OUTPUT_DIR/entry.txt, when the harness gives a folder
+  * /output/entry.txt otherwise
+
+Nothing beyond the standard library is needed.
 """
 
 import os
 
-# The joke turns on treating the bug like a relative coming home for
-# the weekend — and the deployer discovering whose house it picked.
-# Revised once for length: an earlier draft named the pager and the
-# couch separately; cutting both kept the reveal in one breath and
-# left the line at 101 of the 140 characters allowed.
+# Picture the bug like a relative travelling back for the weekend:
+# bags packed, expecting a warm welcome and a spare bed. The humour
+# is that the deployer tried to be kind and still ended up hosting.
+# Revision note: I trimmed an earlier draft that also mentioned the
+# pager going off, since the family reveal lands harder on its own
+# and the shorter line leaves comfortable room under the limit.
 LINE = (
     "Deployed on Friday so the bug could spend the weekend "
     "with family too — unfortunately, it chose mine."
 )
 
 
-def destination() -> str:
-    named = os.environ.get("OUTPUT_PATH")
-    if named:
-        return named
-    folder = os.environ.get("MAKEFUN_OUTPUT_DIR")
-    if folder:
-        return os.path.join(folder, "entry.txt")
+def output_path() -> str:
+    direct = os.environ.get("OUTPUT_PATH")
+    if direct:
+        return direct
+    directory = os.environ.get("MAKEFUN_OUTPUT_DIR")
+    if directory:
+        return os.path.join(directory, "entry.txt")
     return "/output/entry.txt"
 
 
 def main() -> None:
-    target = destination()
-    parent = os.path.dirname(target)
-    if parent:
-        os.makedirs(parent, exist_ok=True)
-    with open(target, "wb") as handle:
-        handle.write(LINE.encode("utf-8"))
+    path = output_path()
+    folder = os.path.dirname(path)
+    if folder:
+        os.makedirs(folder, exist_ok=True)
+    # Bytes, not text, so nothing sneaks in a newline at the end.
+    with open(path, "wb") as entry_file:
+        entry_file.write(LINE.encode("utf-8"))
 
 
 if __name__ == "__main__":
